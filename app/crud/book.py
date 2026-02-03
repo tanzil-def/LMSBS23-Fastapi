@@ -1,9 +1,8 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, desc
 from app.models.book import Book
 
 MEDIA_URL = "http://127.0.0.1:8000/media"
-
 
 def format_book_urls(book: Book) -> Book:
     """
@@ -18,76 +17,74 @@ def format_book_urls(book: Book) -> Book:
         book.audio_file = f"{MEDIA_URL}/audio/{book.audio_file}"
     return book
 
-
 # ------------------------------
 # CRUD Operations
 # ------------------------------
 
-def get_all_books(db: Session):
-    books = db.query(Book).all()
+async def get_all_books(db: AsyncSession):
+    result = await db.execute(select(Book))
+    books = result.scalars().all()
     return [format_book_urls(book) for book in books]
 
-
-def get_book(db: Session, book_id: int):
-    book = db.query(Book).filter(Book.id == book_id).first()
+async def get_book(db: AsyncSession, book_id: int):
+    result = await db.execute(select(Book).where(Book.id == book_id))
+    book = result.scalars().first()
     return format_book_urls(book) if book else None
 
-
-def is_book_available(db: Session, book_id: int):
-    book = get_book(db, book_id)
+async def is_book_available(db: AsyncSession, book_id: int):
+    book = await get_book(db, book_id)
     return book and book.copies_available > 0
 
-
-def create_book(db: Session, book_in: dict):
+async def create_book(db: AsyncSession, book_in: dict):
     """
     Create book with file names or URLs. Both uploaded files and URLs work.
     """
     db_book = Book(**book_in)
     db.add(db_book)
-    db.commit()
-    db.refresh(db_book)
+    await db.commit()
+    await db.refresh(db_book)
     return format_book_urls(db_book)
 
-
-def update_book(db: Session, book_id: int, book_in: dict):
-    db_book = db.query(Book).filter(Book.id == book_id).first()
+async def update_book(db: AsyncSession, book_id: int, book_in: dict):
+    result = await db.execute(select(Book).where(Book.id == book_id))
+    db_book = result.scalars().first()
     if not db_book:
         return None
     for field, value in book_in.items():
         setattr(db_book, field, value)
-    db.commit()
-    db.refresh(db_book)
+    await db.commit()
+    await db.refresh(db_book)
     return format_book_urls(db_book)
 
-
-def delete_book(db: Session, book_id: int):
-    db_book = db.query(Book).filter(Book.id == book_id).first()
+async def delete_book(db: AsyncSession, book_id: int):
+    result = await db.execute(select(Book).where(Book.id == book_id))
+    db_book = result.scalars().first()
     if not db_book:
         return None
     try:
-        db.delete(db_book)
-        db.commit()
+        await db.delete(db_book)
+        await db.commit()
         return {"message": f"Book with id {book_id} deleted successfully."}
     except Exception as e:
-        db.rollback()
+        await db.rollback()
         raise e
 
-
-def get_books_by_category(db: Session, category_id: int):
-    books = db.query(Book).filter(Book.category_id == category_id).all()
+async def get_books_by_category(db: AsyncSession, category_id: int):
+    result = await db.execute(select(Book).where(Book.category_id == category_id))
+    books = result.scalars().all()
     return [format_book_urls(book) for book in books]
 
-
-def get_recommended_books(db: Session, limit: int = 10):
-    books = db.query(Book).order_by(desc(Book.average_rating)).limit(limit).all()
+async def get_recommended_books(db: AsyncSession, limit: int = 10):
+    result = await db.execute(select(Book).order_by(desc(Book.average_rating)).limit(limit))
+    books = result.scalars().all()
     return [format_book_urls(book) for book in books]
 
-
-def get_popular_books(db: Session, limit: int = 10):
-    books = db.query(Book).order_by(desc(Book.copies_total)).limit(limit).all()
+async def get_popular_books(db: AsyncSession, limit: int = 10):
+    result = await db.execute(select(Book).order_by(desc(Book.copies_total)).limit(limit))
+    books = result.scalars().all()
     return [format_book_urls(book) for book in books]
 
-
-def get_new_collection(db: Session, limit: int = 10):
-    books = db.query(Book).order_by(desc(Book.created_at)).limit(limit).all()
+async def get_new_collection(db: AsyncSession, limit: int = 10):
+    result = await db.execute(select(Book).order_by(desc(Book.created_at)).limit(limit))
+    books = result.scalars().all()
     return [format_book_urls(book) for book in books]

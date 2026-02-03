@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+# app/schemas/borrow.py
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import datetime
 from app.models.borrow import BorrowStatus  # Enum import
@@ -11,16 +12,14 @@ class UserResponse(BaseModel):
     name: str
     email: Optional[str] = None
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 class BookResponse(BaseModel):
     id: int
     title: str
     author: Optional[str] = None
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ==========================
 # Request DTOs
@@ -28,11 +27,11 @@ class BookResponse(BaseModel):
 class BorrowCreate(BaseModel):
     user_id: int
     book_id: int
-    days: Optional[int] = 14
+    days: Optional[int] = 14 
 
 class BorrowExtend(BaseModel):
     borrow_id: int
-    extend_days: Optional[int] = 7
+    extend_days: Optional[int] = 7 
 
 # ==========================
 # Response DTOs
@@ -49,11 +48,10 @@ class BorrowResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ==========================
-# Borrow Stats Response
+# Borrow Statistics Response
 # ==========================
 class BorrowStatsResponse(BaseModel):
     totalBorrows: int

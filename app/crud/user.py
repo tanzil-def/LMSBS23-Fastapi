@@ -1,14 +1,23 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from app.models.user import User, UserRoleEnum
 from app.schemas.user import RegisterRequest
 from passlib.context import CryptContext
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def get_user_by_username(db: Session, username: str):
-    return db.query(User).filter(User.username == username).first()
+async def get_user(db: AsyncSession, user_id: int):
+    """Get a user by ID (used in get_current_user dependency)"""
+    result = await db.execute(select(User).where(User.id == user_id))
+    return result.scalars().first()
 
-def create_user(db: Session, user_in: RegisterRequest, role: UserRoleEnum = UserRoleEnum.USER):
+async def get_user_by_username(db: AsyncSession, username: str):
+    """Get a user by username (used in authentication)"""
+    result = await db.execute(select(User).where(User.username == username))
+    return result.scalars().first()
+
+async def create_user(db: AsyncSession, user_in: RegisterRequest, role: UserRoleEnum = UserRoleEnum.USER):
+    """Create a new user with hashed password"""
     hashed_password = pwd_context.hash(user_in.password)
     db_user = User(
         username=user_in.username,
@@ -18,12 +27,13 @@ def create_user(db: Session, user_in: RegisterRequest, role: UserRoleEnum = User
         role=role
     )
     db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
+    await db.commit()
+    await db.refresh(db_user)
     return db_user
 
-def authenticate_user(db: Session, username: str, password: str):
-    user = get_user_by_username(db, username)
+async def authenticate_user(db: AsyncSession, username: str, password: str):
+    """Authenticate user by verifying username and password"""
+    user = await get_user_by_username(db, username)
     if not user or not pwd_context.verify(password, user.password):
         return None
     return user

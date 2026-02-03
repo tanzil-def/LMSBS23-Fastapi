@@ -1,17 +1,21 @@
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func
+from sqlalchemy.orm import joinedload
 from datetime import datetime, timedelta
 from app.models import borrow as borrow_model
 from app.schemas import borrow as borrow_schema
 
-# ==========================
 # Borrow Management CRUD
-# ==========================
-def create_borrow(db: Session, request: borrow_schema.BorrowCreate, user_id: int):
-    active = db.query(borrow_model.Borrow).filter(
+
+async def create_borrow(db: AsyncSession, request: borrow_schema.BorrowCreate, user_id: int):
+    stmt = select(borrow_model.Borrow).where(
         borrow_model.Borrow.user_id == user_id,
         borrow_model.Borrow.book_id == request.book_id,
         borrow_model.Borrow.return_date.is_(None)
-    ).first()
+    )
+    result = await db.execute(stmt)
+    active = result.scalars().first()
+    
     if active:
         return None
 
@@ -24,125 +28,152 @@ def create_borrow(db: Session, request: borrow_schema.BorrowCreate, user_id: int
         extension_count=0
     )
     db.add(borrow)
-    db.commit()
-    db.refresh(borrow)
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .filter(borrow_model.Borrow.id == borrow.id)\
-             .first()
+    await db.commit()
+    await db.refresh(borrow)
+    
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    ).where(borrow_model.Borrow.id == borrow.id)
+    
+    result = await db.execute(stmt)
+    return result.scalars().first()
 
-def return_book(db: Session, user_id: int, book_id: int):
-    borrow = db.query(borrow_model.Borrow).filter(
+async def return_book(db: AsyncSession, user_id: int, book_id: int):
+    stmt = select(borrow_model.Borrow).where(
         borrow_model.Borrow.user_id == user_id,
         borrow_model.Borrow.book_id == book_id,
         borrow_model.Borrow.return_date.is_(None)
-    ).first()
-    if not borrow:
-        return None
+    )
+    result = await db.execute(stmt)
+    borrow = result.scalars().first()
+    
+    if not borrow: return None
     borrow.return_date = datetime.utcnow()
     borrow.status = borrow_model.BorrowStatus.RETURNED
-    db.commit()
-    db.refresh(borrow)
+    await db.commit()
+    await db.refresh(borrow)
     return borrow
 
-def extend_due_date(db: Session, user_id: int, book_id: int, extend_days: int = 7):
-    borrow = db.query(borrow_model.Borrow).filter(
+async def extend_due_date(db: AsyncSession, user_id: int, book_id: int, extend_days: int = 7):
+    stmt = select(borrow_model.Borrow).where(
         borrow_model.Borrow.user_id == user_id,
         borrow_model.Borrow.book_id == book_id,
         borrow_model.Borrow.return_date.is_(None)
-    ).first()
-    if not borrow:
-        return None
+    )
+    result = await db.execute(stmt)
+    borrow = result.scalars().first()
+    
+    if not borrow: return None
     borrow.due_date += timedelta(days=extend_days)
     borrow.extension_count += 1
-    db.commit()
-    db.refresh(borrow)
+    await db.commit()
+    await db.refresh(borrow)
     return borrow
 
-def get_user_borrows(db: Session, user_id: int):
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .filter(borrow_model.Borrow.user_id == user_id)\
-             .all()
+async def get_user_borrows(db: AsyncSession, user_id: int):
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    ).where(borrow_model.Borrow.user_id == user_id)
+    
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
-def get_all_borrows(db: Session):
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .all()
+async def get_all_borrows(db: AsyncSession):
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
-def get_active_borrows(db: Session):
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .filter(
-                 borrow_model.Borrow.return_date.is_(None),
-                 borrow_model.Borrow.status == borrow_model.BorrowStatus.ACTIVE
-             ).all()
+async def get_active_borrows(db: AsyncSession):
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    ).where(
+        borrow_model.Borrow.return_date.is_(None),
+        borrow_model.Borrow.status == borrow_model.BorrowStatus.ACTIVE
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
-def get_borrow_by_id(db: Session, borrow_id: int):
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .filter(borrow_model.Borrow.id == borrow_id)\
-             .first()
+async def get_borrow_by_id(db: AsyncSession, borrow_id: int):
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    ).where(borrow_model.Borrow.id == borrow_id)
+    
+    result = await db.execute(stmt)
+    return result.scalars().first()
 
-def get_overdue_borrows(db: Session):
+async def get_overdue_borrows(db: AsyncSession):
     today = datetime.utcnow()
-    return db.query(borrow_model.Borrow)\
-             .options(joinedload(borrow_model.Borrow.user),
-                      joinedload(borrow_model.Borrow.book))\
-             .filter(
-                 borrow_model.Borrow.return_date.is_(None),
-                 borrow_model.Borrow.due_date < today
-             ).all()
+    stmt = select(borrow_model.Borrow).options(
+        joinedload(borrow_model.Borrow.user),
+        joinedload(borrow_model.Borrow.book)
+    ).where(
+        borrow_model.Borrow.return_date.is_(None),
+        borrow_model.Borrow.due_date < today
+    )
+    result = await db.execute(stmt)
+    return result.scalars().all()
 
-# ==========================
 # Borrow Status Management (Admin)
-# ==========================
-def reject_borrow(db: Session, user_id: int, book_id: int):
-    borrow = db.query(borrow_model.Borrow).filter(
+
+async def reject_borrow(db: AsyncSession, user_id: int, book_id: int):
+    stmt = select(borrow_model.Borrow).where(
         borrow_model.Borrow.user_id == user_id,
         borrow_model.Borrow.book_id == book_id,
         borrow_model.Borrow.return_date.is_(None)
-    ).first()
-    if not borrow:
-        return None
+    )
+    result = await db.execute(stmt)
+    borrow = result.scalars().first()
+    
+    if not borrow: return None
     borrow.status = borrow_model.BorrowStatus.REJECTED
-    db.commit()
-    db.refresh(borrow)
+    await db.commit()
+    await db.refresh(borrow)
     return borrow
 
-def accept_borrow(db: Session, user_id: int, book_id: int):
-    borrow = db.query(borrow_model.Borrow).filter(
+async def accept_borrow(db: AsyncSession, user_id: int, book_id: int):
+    stmt = select(borrow_model.Borrow).where(
         borrow_model.Borrow.user_id == user_id,
         borrow_model.Borrow.book_id == book_id
-    ).first()
+    )
+    result = await db.execute(stmt)
+    borrow = result.scalars().first()
+    
     if not borrow:
         return None
     borrow.status = borrow_model.BorrowStatus.ACCEPTED
-    db.commit()
-    db.refresh(borrow)
+    await db.commit()
+    await db.refresh(borrow)
     return borrow
 
-# ==========================
 # Borrow Statistics
-# ==========================
-def get_borrow_stats(db: Session):
-    from sqlalchemy import func
-    total = db.query(func.count(borrow_model.Borrow.id)).scalar()
-    active = db.query(func.count(borrow_model.Borrow.id)).filter(
+
+async def get_borrow_stats(db: AsyncSession):
+    total_result = await db.execute(select(func.count(borrow_model.Borrow.id)))
+    total = total_result.scalar()
+    
+    active_result = await db.execute(select(func.count(borrow_model.Borrow.id)).where(
         borrow_model.Borrow.status == borrow_model.BorrowStatus.ACTIVE
-    ).scalar()
-    returned = db.query(func.count(borrow_model.Borrow.id)).filter(
+    ))
+    active = active_result.scalar()
+    
+    returned_result = await db.execute(select(func.count(borrow_model.Borrow.id)).where(
         borrow_model.Borrow.status == borrow_model.BorrowStatus.RETURNED
-    ).scalar()
-    overdue = db.query(func.count(borrow_model.Borrow.id)).filter(
+    ))
+    returned = returned_result.scalar()
+    
+    overdue_result = await db.execute(select(func.count(borrow_model.Borrow.id)).where(
         borrow_model.Borrow.return_date.is_(None),
         borrow_model.Borrow.due_date < datetime.utcnow()
-    ).scalar()
+    ))
+    overdue = overdue_result.scalar()
+    
     return {
         "totalBorrows": total,
         "activeBorrows": active,

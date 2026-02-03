@@ -3,12 +3,13 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
 
+
 class Category(Base):
     __tablename__ = "categories"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), unique=True, nullable=False, index=True)  # length added
-    description = Column(String(255), nullable=True)  # length added
+    name = Column(String(100), unique=True, nullable=False, index=True)  
+    description = Column(String(255), nullable=True)
     
     books = relationship(
         "Book",

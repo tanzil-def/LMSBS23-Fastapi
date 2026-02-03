@@ -10,6 +10,7 @@ class BookingStatusEnum(str, enum.Enum):
     CANCELLED = "CANCELLED"
     EXPIRED = "EXPIRED"
 
+
 class Booking(Base):
     __tablename__ = "bookings"
 

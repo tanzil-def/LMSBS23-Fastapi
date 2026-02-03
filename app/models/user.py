@@ -16,7 +16,7 @@ class User(Base):
     name = Column(String(255), nullable=False)
     email = Column(String(255), unique=True, nullable=False)
     password = Column(String(255), nullable=False)
-    full_name = Column(String(255), nullable=True, default="")  # ✅ Add this line
+    full_name = Column(String(255), nullable=True, default="") 
     role = Column(Enum(UserRoleEnum, name="userroleenum"), nullable=False, default=UserRoleEnum.USER)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

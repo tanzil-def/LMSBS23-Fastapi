@@ -1,42 +1,45 @@
-# crud/settings.py
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from app.models.settings import AdminSettings
 from typing import Optional
 
-def get_settings(db: Session) -> AdminSettings:
+async def get_settings(db: AsyncSession) -> AdminSettings:
     """Get the single admin settings row (create if not exists)"""
-    settings = db.query(AdminSettings).first()
+    stmt = select(AdminSettings)
+    result = await db.execute(stmt)
+    settings = result.scalars().first()
+    
     if not settings:
         settings = AdminSettings()
         db.add(settings)
-        db.commit()
-        db.refresh(settings)
+        await db.commit()
+        await db.refresh(settings)
     return settings
 
-def set_borrow_day_limit(db: Session, value: int) -> AdminSettings:
-    settings = get_settings(db)
+async def set_borrow_day_limit(db: AsyncSession, value: int) -> AdminSettings:
+    settings = await get_settings(db)
     settings.borrow_day_limit = value
-    db.commit()
-    db.refresh(settings)
+    await db.commit()
+    await db.refresh(settings)
     return settings
 
-def set_borrow_extend_limit(db: Session, value: int) -> AdminSettings:
-    settings = get_settings(db)
+async def set_borrow_extend_limit(db: AsyncSession, value: int) -> AdminSettings:
+    settings = await get_settings(db)
     settings.borrow_extend_limit = value
-    db.commit()
-    db.refresh(settings)
+    await db.commit()
+    await db.refresh(settings)
     return settings
 
-def set_borrow_book_limit(db: Session, value: int) -> AdminSettings:
-    settings = get_settings(db)
+async def set_borrow_book_limit(db: AsyncSession, value: int) -> AdminSettings:
+    settings = await get_settings(db)
     settings.borrow_book_limit = value
-    db.commit()
-    db.refresh(settings)
+    await db.commit()
+    await db.refresh(settings)
     return settings
 
-def set_booking_days_limit(db: Session, value: int) -> AdminSettings:
-    settings = get_settings(db)
+async def set_booking_days_limit(db: AsyncSession, value: int) -> AdminSettings:
+    settings = await get_settings(db)
     settings.booking_days_limit = value
-    db.commit()
-    db.refresh(settings)
+    await db.commit()
+    await db.refresh(settings)
     return settings

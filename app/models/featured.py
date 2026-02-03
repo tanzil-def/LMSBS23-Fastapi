@@ -3,6 +3,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base import Base
 
+
 class FeaturedBook(Base):
     __tablename__ = "featured_books"
 

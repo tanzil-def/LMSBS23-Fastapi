@@ -27,7 +27,7 @@ class Borrow(Base):
     due_date = Column(Date, nullable=False)
     return_date = Column(Date, nullable=True)
     
-    status = Column(Enum(BorrowStatus, name="borrowstatus"), nullable=False)  # name added
+    status = Column(Enum(BorrowStatus, name="borrowstatus"), nullable=False)  
     extension_count = Column(Integer, default=0)
     
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

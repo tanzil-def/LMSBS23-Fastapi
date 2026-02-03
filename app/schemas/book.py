@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import datetime
 from enum import Enum
@@ -48,12 +48,11 @@ class BookResponse(BookBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
     @staticmethod
     def as_response(book, request: Request = None):
-        data = BookResponse.from_orm(book).dict()
+        data = BookResponse.model_validate(book).model_dump()
         if request:
             base_url = str(request.base_url).rstrip("/")
             if book.cover and not book.cover.startswith("http"):
@@ -63,6 +62,5 @@ class BookResponse(BookBase):
             if book.audio_file and not book.audio_file.startswith("http"):
                 data["audio_file"] = f"{base_url}/media/audio/{book.audio_file}"
         return data
-
-
+    
 BookRead = BookResponse

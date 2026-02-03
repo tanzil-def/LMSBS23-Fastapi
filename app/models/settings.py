@@ -2,6 +2,8 @@ from sqlalchemy import Column, Integer, DateTime
 from sqlalchemy.sql import func
 from app.db.base import Base
 
+
+
 class AdminSettings(Base):
     __tablename__ = "admin_settings"
 

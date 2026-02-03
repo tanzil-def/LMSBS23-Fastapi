@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
-from app.db.base import Base
-from app.db.session import engine
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.core.exceptions import http_exception_handler, validation_exception_handler, general_exception_handler
+from app.core.config import settings
 from dotenv import load_dotenv
 import os
 
@@ -23,11 +25,13 @@ from app.routers.featured import router as featured_router
 from app.routers.settings import router as settings_router
 from app.routers.notifications import router as notification_router
 
-# Create all tables
-Base.metadata.create_all(bind=engine)
-
 # FastAPI app instance
 app = FastAPI(title="📚 LMSBS-Fastapi")
+
+# Register Exception Handlers
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(Exception, general_exception_handler)
 
 # ===== CORS Middleware =====
 origins = [
@@ -57,8 +61,8 @@ app.include_router(settings_router, prefix="/api/admin-settings")
 app.include_router(notification_router, prefix="/api/notifications")
 
 # ===== Serve Media Files =====
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # project root
-MEDIA_DIR = os.path.join(BASE_DIR, "media")  # /home/tanzil/LMSBS-Fastapi/media
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) 
+MEDIA_DIR = os.path.join(BASE_DIR, "media")  
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 # Root endpoint

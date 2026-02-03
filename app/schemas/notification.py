@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing import Optional
 from datetime import datetime
 from enum import Enum
@@ -10,6 +10,7 @@ class NotificationTypeEnum(str, Enum):
     INFO = "INFO"
     ALERT = "ALERT"
     WARNING = "WARNING"
+    EMAIL = "EMAIL"  # ✅ fully supported
 
 # ---------------------------
 # Request Schemas
@@ -18,8 +19,8 @@ class NotificationCreate(BaseModel):
     recipient_id: int = Field(..., description="ID of the user who will receive the notification")
     title: str = Field(..., max_length=255, description="Title of the notification")
     message: str = Field(..., max_length=1000, description="Content of the notification")
-    type: Optional[NotificationTypeEnum] = Field(NotificationTypeEnum.INFO, description="Type of notification, default INFO")
-    is_read: Optional[bool] = Field(False, description="Whether the notification is already read")
+    type: NotificationTypeEnum = Field(NotificationTypeEnum.INFO, description="Type of notification, default INFO")
+    is_read: bool = Field(False, description="Whether the notification is already read")
 
 class NotificationUpdate(BaseModel):
     is_read: bool = Field(..., description="Mark notification as read/unread")
@@ -42,5 +43,4 @@ class NotificationResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)

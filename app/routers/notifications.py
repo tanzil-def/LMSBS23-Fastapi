@@ -1,36 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 
-from app.db.database import get_db
+from app.core.database import get_db
 from app.crud import notification as crud_notification
 from app.schemas.notification import NotificationCreate, NotificationResponse, EmailNotificationRequest
 
-router = APIRouter(
-    prefix="/api/notifications",
-    tags=["Notifications"]
-)
+router = APIRouter(tags=["Notifications"])
 
-# ✅ Create Notification
-@router.post("/create", response_model=NotificationResponse)
-def create_notification(request: NotificationCreate, db: Session = Depends(get_db)):
-    return crud_notification.create_notification(db=db, notification_in=request)
+@router.post("/", response_model=NotificationResponse)
+async def create_notification(notification: NotificationCreate, db: AsyncSession = Depends(get_db)):
+    return await crud_notification.create_notification(db, notification)
 
-# ✅ Get Unread Notifications
-@router.get("/unread/{recipient}", response_model=List[NotificationResponse])
-def get_unread_notifications(recipient: str, db: Session = Depends(get_db)):
-    return crud_notification.get_unread_notifications(db=db, recipient=recipient)
+@router.get("/unread/{recipient_id}", response_model=List[NotificationResponse])
+async def get_unread(recipient_id: int, db: AsyncSession = Depends(get_db)):
+    return await crud_notification.get_unread_notifications(db, recipient_id)
 
-# ✅ Mark Notification as Read
-@router.post("/mark-as-read/{id}", response_model=NotificationResponse)
-def mark_notification_as_read(id: int, db: Session = Depends(get_db)):
-    notification = crud_notification.mark_as_read(db=db, notification_id=id)
-    if not notification:
-        raise HTTPException(status_code=404, detail="Notification not found")
-    return notification
+@router.put("/mark-read/{notification_id}", response_model=NotificationResponse)
+async def mark_read(notification_id: int, db: AsyncSession = Depends(get_db)):
+    return await crud_notification.mark_as_read(db, notification_id)
 
-# ✅ Send Email Notification (placeholder service)
 @router.post("/send-email")
-def send_email_notification(request: EmailNotificationRequest):
-
-    return {"message": f"Notification sent to {request.to}"}
+async def send_email_notification(request: EmailNotificationRequest):
+    # This remains a placeholder or uses an external service
+    return {"message": f"Email sent to {request.email}"}

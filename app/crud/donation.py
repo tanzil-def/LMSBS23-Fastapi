@@ -1,115 +1,105 @@
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 from datetime import datetime
 from typing import List, Optional
 from app.models.donation import DonationRequest, DonationStatus
 from app.schemas import donation as donation_schema
-from app.models.user import User  # Ensure correct import
 
-def create_donation_request(db: Session, request: donation_schema.DonationCreate):
+# ---------- CREATE DONATION ----------
+async def create_donation_request(
+    db: AsyncSession, 
+    request: donation_schema.DonationCreate,
+    cover_path: Optional[str] = None,
+    pdf_path: Optional[str] = None,
+    audio_path: Optional[str] = None,
+):
     donation = DonationRequest(
         user_id=request.user_id,
         book_title=request.book_title,
+        category=request.category,
+        quantity_available=request.quantity_available,
         author=request.author,
-        isbn=request.isbn,
-        notes=request.notes,
-        status=DonationStatus.pending
+        bs_email=request.bs_email,
+        bs_id_no=request.bs_id_no,
+        book_id_no=request.book_id_no,
+        description=request.description,
+        status=DonationStatus.pending,
+        cover_path=cover_path,
+        pdf_path=pdf_path,
+        audio_path=audio_path
     )
     db.add(donation)
-    db.commit()
-    db.refresh(donation)
-    
-    # Ensure user.full_name has value
-    if donation.user and not donation.user.full_name:
-        donation.user.full_name = donation.user.username
-
-    donation.status = donation.status.value
+    await db.commit()
+    await db.refresh(donation)
     return donation
 
-def get_all_donation_requests(
-    db: Session,
+# ---------- GET ALL DONATIONS ----------
+async def get_all_donation_requests(
+    db: AsyncSession, 
     user_id: Optional[int] = None,
     status: Optional[donation_schema.DonationStatusEnum] = None,
-    skip: int = 0,
+    skip: int = 0, 
     limit: int = 10
 ) -> List[DonationRequest]:
-    query = db.query(DonationRequest).options(joinedload(DonationRequest.user))
+    stmt = select(DonationRequest).options(joinedload(DonationRequest.user))
     if user_id:
-        query = query.filter(DonationRequest.user_id == user_id)
+        stmt = stmt.where(DonationRequest.user_id == user_id)
     if status:
-        query = query.filter(DonationRequest.status == DonationStatus[status.value])
+        stmt = stmt.where(DonationRequest.status == DonationStatus[status.value])
     
-    donations = query.offset(skip).limit(limit).all()
-    for donation in donations:
-        if donation.user and not donation.user.full_name:
-            donation.user.full_name = donation.user.username
-        donation.status = donation.status.value
-    return donations
+    result = await db.execute(stmt.offset(skip).limit(limit))
+    return result.scalars().all()
 
-def get_donation_request_by_id(db: Session, donation_id: int):
-    donation = db.query(DonationRequest)\
-                 .options(joinedload(DonationRequest.user))\
-                 .filter(DonationRequest.id == donation_id).first()
-    if donation:
-        if donation.user and not donation.user.full_name:
-            donation.user.full_name = donation.user.username
-        donation.status = donation.status.value
-    return donation
+# ---------- GET DONATION BY ID ----------
+async def get_donation_request_by_id(db: AsyncSession, donation_id: int):
+    stmt = select(DonationRequest).options(joinedload(DonationRequest.user)).where(DonationRequest.id == donation_id)
+    result = await db.execute(stmt)
+    return result.scalars().first()
 
-def update_donation_request(db: Session, donation_id: int, request: donation_schema.DonationUpdate):
-    donation = get_donation_request_by_id(db, donation_id)
-    if not donation or donation.status != DonationStatus.pending.value:
+# ---------- UPDATE DONATION ----------
+async def update_donation_request(db: AsyncSession, donation_id: int, request: donation_schema.DonationUpdate):
+    donation = await get_donation_request_by_id(db, donation_id)
+    if not donation or donation.status != DonationStatus.pending:
         return None
-    
     donation.book_title = request.book_title
+    donation.category = request.category
+    donation.quantity_available = request.quantity_available
     donation.author = request.author
-    donation.isbn = request.isbn
-    donation.notes = request.notes
+    donation.bs_email = request.bs_email
+    donation.bs_id_no = request.bs_id_no
+    donation.book_id_no = request.book_id_no
+    donation.description = request.description
+    donation.cover_path = request.cover_path
+    donation.pdf_path = request.pdf_path
+    donation.audio_path = request.audio_path
     donation.updated_at = datetime.utcnow()
-    
-    db.commit()
-    db.refresh(donation)
-    
-    if donation.user and not donation.user.full_name:
-        donation.user.full_name = donation.user.username
-    donation.status = donation.status.value
+    await db.commit()
+    await db.refresh(donation)
     return donation
 
-def delete_donation_request(db: Session, donation_id: int):
-    donation = get_donation_request_by_id(db, donation_id)
-    if not donation or donation.status != DonationStatus.pending.value:
+# ---------- DELETE DONATION ----------
+async def delete_donation_request(db: AsyncSession, donation_id: int):
+    donation = await get_donation_request_by_id(db, donation_id)
+    if not donation or donation.status != DonationStatus.pending:
         return False
-    db.delete(donation)
-    db.commit()
+    await db.delete(donation)
+    await db.commit()
     return True
 
-def update_donation_status(
-    db: Session,
-    donation_id: int,
+# ---------- UPDATE STATUS ----------
+async def update_donation_status(
+    db: AsyncSession, 
+    donation_id: int, 
     status: donation_schema.DonationStatusEnum,
     admin_notes: Optional[str] = None
 ):
-    donation = get_donation_request_by_id(db, donation_id)
+    donation = await get_donation_request_by_id(db, donation_id)
     if not donation:
         return None
-    
     donation.status = DonationStatus[status.value]
     donation.admin_notes = admin_notes
     donation.updated_at = datetime.utcnow()
-    
-    db.commit()
-    db.refresh(donation)
-    
-    if donation.user and not donation.user.full_name:
-        donation.user.full_name = donation.user.username
-    donation.status = donation.status.value
+    await db.commit()
+    await db.refresh(donation)
     return donation
-
-def get_requests_by_status(db: Session, status: donation_schema.DonationStatusEnum) -> List[DonationRequest]:
-    donations = db.query(DonationRequest)\
-                  .options(joinedload(DonationRequest.user))\
-                  .filter(DonationRequest.status == DonationStatus[status.value]).all()
-    for donation in donations:
-        if donation.user and not donation.user.full_name:
-            donation.user.full_name = donation.user.username
-        donation.status = donation.status.value
-    return donations
