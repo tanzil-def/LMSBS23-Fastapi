@@ -1,5 +1,4 @@
-# 📚 Library Management System (LMS) - Professional Backend
-
+# 📚 Library Management System (LMS)
 An industry-level, high-performance Library Management System backend built with **FastAPI**, **Asynchronous SQLAlchemy**, and **MySQL**.
 
 ## 🚀 Key Features
