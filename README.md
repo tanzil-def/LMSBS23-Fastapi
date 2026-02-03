@@ -1,22 +1,43 @@
-# 📚 Library Management System (LMS)
-An industry-level, high-performance Library Management System backend built with **FastAPI**, **Asynchronous SQLAlchemy**, and **MySQL**.
+# 📚 Library Management System (LMS) - Professional Backend
+
+[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy)](https://www.sqlalchemy.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=JSON%20web%20tokens)](https://jwt.io/)
+
+An industry-level, high-performance Library Management System backend built with **FastAPI**, **Asynchronous SQLAlchemy (2.0+)**, and **MySQL**. Designed for scalability, security, and visual clarity in API documentation.
+
+---
+
+## � Table of Contents
+- [�🚀 Key Features](#-key-features)
+- [🛠️ Tech Stack](#️-tech-stack)
+- [🗄️ Database Design & Schema](#️-database-design--schema)
+- [📁 Project Structure](#-project-structure)
+- [⚙️ Setup Instructions](#️-setup-instructions)
+- [🗺️ API Endpoint Map](#️-api-endpoint-map)
+- [📝 Example JSON Payloads](#-example-json-payloads)
+- [🛡️ Exception Handling](#️-exception-handling)
+
+---
 
 ## 🚀 Key Features
-- **Modern Architecture:** Fully asynchronous codebase for performance under load.
+- **Modern Architecture:** Fully asynchronous codebase using `aiomysql` and `AsyncSession`.
 - **Security First:** JWT-based authentication with role-based access control (RBAC).
-- **Data Integrity:** Normalized MySQL schema with Alembic for version-controlled migrations.
-- **Developer Friendly:** Comprehensive Swagger/OpenAPI documentation and centralized error handling.
-- **Multimedia Support:** Support for covers, E-books (PDF), and Audio Books (MP3).
+- **Data Integrity:** Normalized MySQL schema with Alembic version-controlled migrations.
+- **Developer Friendly:** Enhanced Swagger/OpenAPI documentation with examples.
+- **Multimedia Support:** Native support for Book Covers (Images), E-books (PDF), and Audio Books (MP3).
+- **CORS Enabled:** Ready for frontend integration (React, Vue, Vite, etc.).
 
 ---
 
 ## 🛠️ Tech Stack
-- **Framework:** FastAPI
-- **Database:** MySQL (Async driver: aiomysql)
-- **ORM:** SQLAlchemy 2.0+
+- **Framework:** FastAPI (Python 3.12+)
+- **Database:** MySQL 8.0
+- **ORM:** SQLAlchemy 2.0 (Asynchronous)
 - **Migrations:** Alembic
 - **Validation:** Pydantic V2
-- **Auth:** JWT (Jose)
+- **Auth:** JWT (Jose) & Passlib (Bcrypt)
 
 ---
 
@@ -25,9 +46,11 @@ An industry-level, high-performance Library Management System backend built with
 The system uses a highly normalized relational database design to ensure data integrity and scalability.
 
 ### Entity Relationship Overview
-- **Users** can **Borrow** many books, make **Bookings**, and write **Reviews**.
-- **Books** belong to a **Category** and can be **Borrowed**, **Booked**, or **Reviewed**.
-- **Borrow** and **Booking** act as transaction tables linking **Users** and **Books**.
+- **Users:** Store credentials and profiles. Linked to transactions.
+- **Books:** Store inventory details (title, author, copies) and multimedia paths.
+- **Borrows:** Track current and historical book loans.
+- **Bookings:** Manage reservations for books currently out of stock.
+- **Reviews:** User-generated ratings and feedback.
 
 ### Tables Schema Details
 
@@ -52,14 +75,7 @@ The system uses a highly normalized relational database design to ensure data in
 | `copies_total`| INT | Total inventory count |
 | `copies_available`| INT | Current stock available |
 
-#### 3. `categories`
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | INT (PK) | Unique category identifier |
-| `name` | VARCHAR(100)| Unique category name (e.g., Fiction) |
-| `description`| VARCHAR(255)| Brief overview |
-
-#### 4. `borrows` (Transactions)
+#### 3. `borrows` (Transactions)
 | Column | Type | Description |
 | :--- | :--- | :--- |
 | `id` | INT (PK) | Unique transaction ID |
@@ -69,143 +85,112 @@ The system uses a highly normalized relational database design to ensure data in
 | `due_date` | DATE | Expected return date |
 | `status` | ENUM | REQUESTED, ACTIVE, RETURNED, etc. |
 
-#### 5. `bookings` (Reservations)
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | INT (PK) | Unique booking ID |
-| `user_id` | INT (FK) | Reference to `users.id` |
-| `book_id` | INT (FK) | Reference to `books.id` |
-| `status` | ENUM | PENDING, FULFILLED, CANCELLED |
+---
 
-#### 6. `reviews`
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | INT (PK) | Unique review ID |
-| `user_id` | INT (FK) | Reference to `users.id` |
-| `book_id` | INT (FK) | Reference to `books.id` |
-| `rating` | INT | Star rating (1-5) |
-| `comment` | TEXT | Review content |
-
-#### 7. `donation_requests`
-| Column | Type | Description |
-| :--- | :--- | :--- |
-| `id` | INT (PK) | Unique donation ID |
-| `user_id` | INT (FK) | Reference to `users.id` |
-| `book_title`| VARCHAR(255)| Title of donated book |
-| `status` | ENUM | PENDING, ACCEPTED, REJECTED |
+## 📁 Project Structure
+```text
+LMSBS-Fastapi/
+├── alembic/              # Database migration scripts
+├── app/
+│   ├── core/             # Database config, auth settings, exceptions
+│   ├── crud/             # Async database operations (Logic)
+│   ├── models/           # SQLAlchemy models
+│   ├── schemas/          # Pydantic V2 schemas (Validation)
+│   ├── routers/          # API Route handlers (Controllers)
+│   ├── dependencies.py   # Shared dependencies (Auth)
+│   └── main.py           # App entry point & configuration
+├── media/                # Uploaded covers, PDFs, and Audio
+├── .env                  # Environment secrets
+├── requirements.txt      # Project dependencies
+└── README.md             # Project documentation
+```
 
 ---
 
 ## ⚙️ Setup Instructions
 
 ### 1. Prerequisites
-- Python 3.9+
-- MySQL Server 8.0+
+- Python 3.9+ installed.
+- MySQL Server running.
 
-### 2. Clone and Install
+### 2. Installation
 ```bash
+# Clone the repository
 git clone <repository-url>
 cd LMSBS-Fastapi
+
+# Create and activate virtual environment
 python -m venv .venv
 source .venv/bin/activate  # Linux/Mac
 # .venv\Scripts\activate  # Windows
+
+# Install required packages
 pip install -r requirements.txt
 ```
 
-### 3. Environment Configuration
-Create a `.env` file in the root directory:
+### 3. Environment Setup
+Create a `.env` file in the project root:
 ```env
-MYSQL_URL=mysql+aiomysql://user:password@localhost:port/library
-SECRET_KEY=your_very_secure_secret_key
+MYSQL_URL=mysql+aiomysql://tanzil:password@localhost:3306/library
+SECRET_KEY=your_super_secret_key_change_me
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 ```
 
-### 4. Database Setup (Alembic)
-Run the following commands to initialize your database schema:
+### 4. Database Initialization
 ```bash
-# Initialize database with latest schema
+# Run migrations to create tables
 alembic upgrade head
 ```
 
-### 5. Start the Server
+### 5. Running the Application
 ```bash
+# Start the server with hot-reload
 uvicorn app.main:app --reload
 ```
-Access the API at: `http://127.0.0.1:8000`
-Swagger UI: `http://127.0.0.1:8000/docs`
+- **API Base:** `http://127.0.0.1:8000`
+- **Interactive Docs:** `http://127.0.0.1:8000/docs`
 
 ---
 
 ## 🗺️ API Endpoint Map
 
-### Authentication
+### 🔑 Authentication
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | POST | `/api/auth/register` | Register a new user/student |
 | POST | `/api/auth/login` | Authenticate and get JWT token |
 
-### Book Management
+### 📖 Book Management
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | GET | `/api/book/list` | List all books |
-| GET | `/api/book/retrieve/{id}` | Get book details |
-| POST | `/api/book/create` | Add a new book (Admin Only) |
-| PUT | `/api/book/edit/{id}` | Update book details (Admin Only) |
-| DELETE| `/api/book/delete/{id}` | Remove a book (Admin Only) |
+| GET | `/api/book/retrieve/{id}`| Get specific book details |
+| POST | `/api/book/create` | [ADMIN] Upload new book & files |
+| PUT | `/api/book/edit/{id}` | [ADMIN] Update book info |
+| DELETE| `/api/book/delete/{id}` | [ADMIN] Remove book |
 
-### Borrowing System
+### 🔄 Borrowing System
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| POST | `/api/borrow/request` | Request to borrow a book |
-| POST | `/api/borrow/return/{book_id}`| Return a borrowed book |
-| POST | `/api/borrow/accept/{u_id}/{b_id}` | Accept borrow request (Admin) |
+| POST | `/api/borrow/request` | User requests a book |
+| POST | `/api/borrow/return/{id}`| Process return of book |
+| POST | `/api/borrow/accept/{u}/{b}`| [ADMIN] Approve request |
 
 ---
 
 ## 📝 Example JSON Payloads
 
-### 1. Login
-**Request:** `POST /api/auth/login`
-```json
-{
-  "username": "tanzil",
-  "password": "password123"
-}
-```
-**Response:** `200 OK`
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "id": 1,
-  "username": "tanzil",
-  "email": "tanzil@example.com",
-  "role": "admin"
-}
-```
-
-### 2. Add Book (Admin)
-**Request:** `POST /api/book/create` (Multipart/Form-Data)
-```json
-{
-  "title": "The Great Gatsby",
-  "author": "F. Scott Fitzgerald",
-  "category_id": 1,
-  "format": "HARD_COPY",
-  "copies_total": 5,
-  "copies_available": 5
-}
-```
-
-### 3. Issue Book (Borrow Request)
-**Request:** `POST /api/borrow/request`
+### 1. Issue Book (Borrow Request)
+**URL:** `POST /api/borrow/request`
+**Payload:**
 ```json
 {
   "book_id": 10,
   "days": 14
 }
 ```
-**Response:** `200 OK`
+**Success Response:** `200 OK`
 ```json
 {
   "id": 5,
@@ -220,16 +205,15 @@ Swagger UI: `http://127.0.0.1:8000/docs`
 ---
 
 ## 🛡️ Exception Handling
-All errors follow a standard format:
+Errors are returned in a consistent JSON format:
 ```json
 {
   "status": "error",
-  "message": "Specific error message here",
-  "code": 404
+  "message": "Detailed error explanation",
+  "code": 401
 }
 ```
-This allows frontend applications to handle errors predictably.
 
 ---
 
-Designed with ❤️ for modern library operations.
+Developed with ❤️ 
