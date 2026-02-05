@@ -4,7 +4,13 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from app.core.exceptions import http_exception_handler, validation_exception_handler, general_exception_handler
+from fastapi.responses import RedirectResponse
+
+from app.core.exceptions import (
+    http_exception_handler,
+    validation_exception_handler,
+    general_exception_handler
+)
 from app.core.config import settings
 from dotenv import load_dotenv
 import os
@@ -25,18 +31,18 @@ from app.routers.featured import router as featured_router
 from app.routers.settings import router as settings_router
 from app.routers.notifications import router as notification_router
 
-# FastAPI app instance
+# ===== FastAPI app instance =====
 app = FastAPI(title="📚 LMSBS-Fastapi")
 
-# Register Exception Handlers
+# ===== Exception Handlers =====
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, general_exception_handler)
 
 # ===== CORS Middleware =====
 origins = [
-    "http://localhost:3000",  # React dev server
-    "http://localhost:5173",  # Vite dev server
+    "http://localhost:3000",  
+    "http://localhost:5173",  
 ]
 app.add_middleware(
     CORSMiddleware,
@@ -65,10 +71,10 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEDIA_DIR = os.path.join(BASE_DIR, "media")  
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
-# Root endpoint
-@app.get("/")
-def root():
-    return {"message": "📚 LMSBS-Fastapi Backend is running!"}
+# ===== Root endpoint redirects to Swagger =====
+@app.get("/", include_in_schema=False)
+async def root_redirect():
+    return RedirectResponse(url="/docs")
 
 # ===== Custom OpenAPI with JWT security =====
 def custom_openapi():
@@ -82,11 +88,10 @@ def custom_openapi():
         routes=app.routes,
     )
 
-    # Ensure 'components' exists
     if "components" not in openapi_schema:
         openapi_schema["components"] = {}
 
-    # Add JWT security scheme
+    # JWT security scheme
     openapi_schema["components"]["securitySchemes"] = {
         "BearerAuth": {
             "type": "http",
@@ -104,5 +109,4 @@ def custom_openapi():
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
-# Assign custom OpenAPI function
 app.openapi = custom_openapi

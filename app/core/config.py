@@ -1,5 +1,4 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional
+from pydantic import BaseSettings
 
 class Settings(BaseSettings):
     MYSQL_URL: str = "mysql+aiomysql://libraryuser:StrongPassword123@localhost/library"
@@ -11,10 +10,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     LOG_LEVEL: str = "INFO"
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore"
-    )
+    class Config:
+        env_file = ".env"
+        extra = "ignore"
 
 settings = Settings()
