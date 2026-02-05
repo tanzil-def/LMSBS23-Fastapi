@@ -1,4 +1,4 @@
-from pydantic import BaseSettings
+from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     MYSQL_URL: str = "mysql+aiomysql://libraryuser:StrongPassword123@localhost/library"

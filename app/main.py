@@ -53,18 +53,18 @@ app.add_middleware(
 )
 
 # ===== Include Routers =====
-app.include_router(auth_router, prefix="/api/auth")
-app.include_router(users_router)
-app.include_router(dashboard_router)
-app.include_router(books_router, prefix="/api/book")
-app.include_router(categories_router, prefix="/api/categories")
-app.include_router(bookings_router, prefix="/api/bookings")
-app.include_router(borrow_router, prefix="/api/borrow")
-app.include_router(reviews_router, prefix="/api/reviews")
-app.include_router(donation_router, prefix="/api/donations")
-app.include_router(featured_router)
-app.include_router(settings_router, prefix="/api/admin-settings")
-app.include_router(notification_router, prefix="/api/notifications")
+app.include_router(auth_router, prefix="/api/v1/auth")
+app.include_router(users_router) # Prefix /api/v1/users is inside the router
+app.include_router(dashboard_router) # Prefix /api/v1/dashboard is inside the router
+app.include_router(books_router, prefix="/api/v1/book")
+app.include_router(categories_router, prefix="/api/v1/categories")
+app.include_router(bookings_router, prefix="/api/v1/bookings")
+app.include_router(borrow_router, prefix="/api/v1/borrow")
+app.include_router(reviews_router, prefix="/api/v1/reviews")
+app.include_router(donation_router, prefix="/api/v1/donations")
+app.include_router(featured_router) # Prefix handling might vary
+app.include_router(settings_router, prefix="/api/v1/admin-settings")
+app.include_router(notification_router, prefix="/api/v1/notifications")
 
 # ===== Serve Media Files =====
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) 
